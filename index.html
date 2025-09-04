@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Atlantic Increment Letter</title>
+<style>
+body { 
+  font-family: "Times New Roman", sans-serif; 
+  background: #f0f0f0; 
+  margin: 0; 
+  padding: 20px; 
+}
+.input-form { 
+  background: white; 
+  padding: 20px; 
+  border-radius: 10px; 
+  max-width: 750px; 
+  margin: auto; 
+}
+label { display: block; margin-top: 10px; font-weight: bold; }
+input, select, textarea { 
+  width: 100%; 
+  padding: 8px; 
+  margin-top: 4px; 
+  border: 1px solid #ccc; 
+  border-radius: 4px; 
+}
+button { 
+  margin-top: 15px; 
+  padding: 10px 15px; 
+  background: #007bff; 
+  color: white; 
+  border: none; 
+  cursor: pointer; 
+  border-radius: 6px; 
+}
+
+/* Letter container */
+.letter { 
+  width: 210mm; 
+  height: 297mm; 
+  background: white; 
+  margin: 20px auto; 
+  box-shadow: 0 0 5px rgba(0,0,0,0.3); 
+  position: relative; 
+  padding: 140px 0.7cm 140px 0.7cm; 
+  box-sizing: border-box; 
+  display: flex; 
+  flex-direction: column; 
+  justify-content: space-between; 
+}
+
+/* Header and footer */
+.letter-head, .letter-footer { 
+  position: absolute; 
+  left: 0.7cm; 
+  right: 0.7cm; 
+  text-align: center; 
+}
+.letter-head { top: 20px; }
+.letter-footer { bottom: 20px; }
+
+.letter-head img { 
+  max-width: 100%; 
+  height: auto; 
+  object-fit: contain; 
+}
+.letter-footer img { 
+  max-width: 100%; 
+  height: auto; 
+  object-fit: contain; 
+}
+
+/* Stamp */
+.stamp {
+  width: 150px; 
+  height: auto;
+  display: block;
+  margin: 20px auto 0 auto;
+}
+
+/* Letter body */
+.letter-body { 
+  flex: 1; 
+  overflow: hidden; 
+  padding-left: 0.8cm; 
+  padding-right: 0.8cm; 
+}
+
+/* Salary table */
+.salary-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+}
+.salary-table th, .salary-table td {
+  border: 1px solid black;
+  padding: 3px 8px;
+  line-height: 1.1;
+  text-align: left;
+  font-size: 14px;
+}
+.salary-table tr.total-row td {
+  font-weight: bold;
+}
+.salary-table .center-align {
+  text-align: center;
+  vertical-align: middle;
+}
+
+/* Justified paragraphs */
+.justified {
+  text-align: justify;
+  text-justify: inter-word;
+}
+
+/* Print setup */
+@page { size: A4; margin: 0; }
+@media print {
+  body { margin: 0 !important; padding: 0 !important; background: white !important; }
+  body * { visibility: hidden; }
+  .letter, .letter * { visibility: visible; }
+  .letter { 
+    position: absolute; 
+    top: 0; 
+    left: 0; 
+    margin: 0 !important; 
+    width: 210mm !important; 
+    height: 297mm !important; 
+    box-shadow: none !important; 
+    padding: 140px 0.7cm 140px 0.7cm !important; 
+    display: flex; 
+    flex-direction: column; 
+    justify-content: space-between; 
+    page-break-after: always; 
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="input-form">
+  <h3>Increment Letter Generator</h3>
+
+  <label>Salutation</label>
+  <select id="salutation">
+    <option value="Mr.">Mr.</option>
+    <option value="Mrs.">Mrs.</option>
+  </select>
+
+  <label>Employee Name</label>
+  <input type="text" id="empName">
+
+  <label>Employee ID</label>
+  <input type="text" id="empId">
+
+  <label>Designation</label>
+  <input type="text" id="designation">
+
+  <label>Reference Code</label>
+  <input type="text" id="refCode" placeholder="AC/HR/001/2025">
+
+  <label>W.E.F Date</label>
+  <input type="date" id="wefDate">
+
+  <h4>Present Salary</h4>
+  <label>Basic</label><input type="number" id="basicPresent" oninput="calcTotals()">
+  <label>Allowance</label><input type="number" id="allowPresent" oninput="calcTotals()">
+  <label>HRA</label><input type="number" id="hraPresent" oninput="calcTotals()">
+  <label>Total (OMR)</label><input type="text" id="totalPresent" readonly>
+
+  <h4>Appraised Salary</h4>
+  <label>Basic</label><input type="number" id="basicAppraise" oninput="calcTotals()">
+  <label>Allowance</label><input type="number" id="allowAppraise" oninput="calcTotals()">
+  <label>HRA</label><input type="number" id="hraAppraise" oninput="calcTotals()">
+  <label>Total (OMR)</label><input type="text" id="totalAppraise" readonly>
+  <label>Total (in words)</label><input type="text" id="totalWords" readonly>
+
+  <button onclick="generateLetter()">Generate Letter</button>
+  <button onclick="window.print()">Print / Save as PDF</button>
+</div>
+
+<div class="letter" id="letter">
+  <!-- Header -->
+  <div class="letter-head">
+    <img src="apheader.png" alt="Atlantic Header">
+  </div>
+
+  <!-- Letter content -->
+  <div class="letter-body">
+    <table style="width:100%;">
+      <tr>
+        <td style="text-align:left;">Ref: <span id="refDisplay"></span></td>
+        <td style="text-align:right;">Date: <span id="date"></span></td>
+      </tr>
+    </table>
+
+    <br>
+
+    <p>To,<br>
+    <b><span id="salutationDisplay"></span> <span id="nameDisplay"></span></b><br>
+    Employee ID: <span id="idDisplay"></span><br>
+    Designation: <span id="desigDisplay"></span></p>
+
+    <h3 style="text-align:center;text-decoration:underline;">Sub-Increment Letter</h3>
+
+    <br>
+
+    <p>Dear <span id="firstNameDisplay"></span>,</p>
+    <div id="letterBody"></div>
+
+    <p>Best regards,</p>
+
+    <div style="height:80px;"></div>
+
+    <div style="display:inline-block; text-align:left;">
+      <p style="margin:0; line-height:1.4;">
+        <b>Younis Al Zadjali</b><br>
+        HR & Admin Department<br>
+        Atlantic Projects & Engineering Services LLC
+      </p>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="letter-footer">
+    <img src="apfooter.png" alt="Atlantic Footer">
+  </div>
+</div>
+
+<script>
+function numberToWords(num) {
+  const ones = ["","one","two","three","four","five","six","seven","eight","nine","ten",
+                "eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen",
+                "eighteen","nineteen"];
+  const tens = ["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+  if (num===0) return "zero";
+  if (num<20) return ones[num];
+  if (num<100) return tens[Math.floor(num/10)] + (num%10!==0 ? " " + ones[num%10] : "");
+  if (num<1000) return ones[Math.floor(num/100)] + " hundred" + (num%100!==0 ? " and " + numberToWords(num%100) : "");
+  if (num<1000000) return numberToWords(Math.floor(num/1000)) + " thousand" + (num%1000!==0 ? " " + numberToWords(num%1000) : "");
+  return num; 
+}
+
+function formatDate(dateString) {
+  if (!dateString) return '';
+  const date = new Date(dateString);
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const year = date.getFullYear();
+  return `${day}-${month}-${year}`;
+}
+
+function calcTotals(){
+  const basicP = +document.getElementById('basicPresent').value || 0;
+  const allowP = +document.getElementById('allowPresent').value || 0;
+  const hraP = +document.getElementById('hraPresent').value || 0;
+  const totalP = basicP + allowP + hraP;
+  document.getElementById('totalPresent').value = totalP.toFixed(3);
+
+  const basicA = +document.getElementById('basicAppraise').value || 0;
+  const allowA = +document.getElementById('allowAppraise').value || 0;
+  const hraA = +document.getElementById('hraAppraise').value || 0;
+  const totalA = basicA + allowA + hraA;
+  document.getElementById('totalAppraise').value = totalA.toFixed(3);
+  document.getElementById('totalWords').value = numberToWords(Math.floor(totalA)) + " Only";
+}
+
+function generateLetter() {
+  const salutation = document.getElementById('salutation').value;
+  const name = document.getElementById('empName').value;
+  const id = document.getElementById('empId').value;
+  const desig = document.getElementById('designation').value;
+  const ref = document.getElementById('refCode').value || "AC/HR/000/2025";
+  const wef = document.getElementById('wefDate').value;
+  const formattedWefDate = formatDate(wef);
+
+  document.getElementById('salutationDisplay').innerText = salutation;
+  document.getElementById('nameDisplay').innerText = name;
+  document.getElementById('firstNameDisplay').innerText = name.split(" ")[0];
+  document.getElementById('idDisplay').innerText = id;
+  document.getElementById('desigDisplay').innerText = desig;
+  document.getElementById('refDisplay').innerText = ref;
+  document.getElementById('date').innerText = new Date().toLocaleDateString('en-GB');
+
+  const basicP = document.getElementById('basicPresent').value || 0;
+  const allowP = document.getElementById('allowPresent').value || 0;
+  const hraP = document.getElementById('hraPresent').value || 0;
+  const totalP = (+basicP + +allowP + +hraP).toFixed(3);
+
+  const basicA = document.getElementById('basicAppraise').value || 0;
+  const allowA = document.getElementById('allowAppraise').value || 0;
+  const hraA = document.getElementById('hraAppraise').value || 0;
+  const totalA = (+basicA + +allowA + +hraA).toFixed(3);
+
+  const words = numberToWords(Math.floor(totalA)) + " Only";
+
+  const bodyHTML = `<p class="justified">We are pleased to inform you that after careful consideration of your performance, dedication, and contributions, management has increased your salary from current to appraised as below will effective from&nbsp;<b>${formattedWefDate}</b>, keeping all other terms and conditions of your employment unaltered.</p>
+  <table class="salary-table">
+    <!-- Present Section -->
+    <tr>
+      <td rowspan="4" class="center-align"><b>Present</b></td>
+      <td>Basic</td>
+      <td>OMR ${basicP}</td>
+    </tr>
+    <tr>
+      <td>Allowance</td>
+      <td>OMR ${allowP}</td>
+    </tr>
+    <tr>
+      <td>HRA</td>
+      <td>OMR ${hraP}</td>
+    </tr>
+    <tr class="total-row">
+      <td>Total</td>
+      <td>OMR ${totalP} (${numberToWords(Math.floor(totalP))} Only)</td>
+    </tr>
+    <!-- Appraised Section -->
+    <tr>
+      <td rowspan="4" class="center-align"><b>Appraised</b></td>
+      <td>Basic</td>
+      <td>OMR ${basicA}</td>
+    </tr>
+    <tr>
+      <td>Allowance</td>
+      <td>OMR ${allowA}</td>
+    </tr>
+    <tr>
+      <td>HRA</td>
+      <td>OMR ${hraA}</td>
+    </tr>
+    <tr class="total-row">
+      <td>Total</td>
+      <td>OMR ${totalA} (${words})</td>
+    </tr>
+  </table>
+
+  <p class="justified">We would like to emphasize the fact that compensation is a private and confidential subject between an individual and an organization. We, therefore, expect you to treat it as 'confidential' and not divulge any of the details of this communication.</p>
+  <p class="justified">We wish you all the best and look forward to your consistent and dedicated service.</p>`;
+
+  document.getElementById('letterBody').innerHTML = bodyHTML;
+}
+</script>
+
+</body>
+</html>
